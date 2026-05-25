@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 
 // Issue 1: Inline API key (security issue)
-const API_KEY = 'sk-1234567890abcdef'
+// const API_KEY = 'sk-1234567890abcdef'
 
 function App() {
   // Issue 2: State management bisa lebih baik
@@ -142,7 +142,7 @@ function App() {
       
       {/* Issue 16: Debug code yang tertinggal */}
       {console.log('Rendering with todos:', todos)}
-      {console.log('API Key:', API_KEY)}
+      {/* {console.log('API Key:', API_KEY)} */}
     </div>
   )
 }
