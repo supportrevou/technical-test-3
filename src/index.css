@@ -34,6 +34,16 @@ h1 {
   margin-bottom: 20px;
 }
 
+.filters {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.filter-btn.active {
+  background: #28a745;
+}
+
 input {
   flex: 1;
   padding: 10px;
@@ -54,6 +64,12 @@ button {
 
 button:hover {
   background: #0056b3;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #80bdff;
+  outline-offset: 2px;
 }
 
 .todo-item {
@@ -97,10 +113,28 @@ button:hover {
   background: #c82333;
 }
 
+.empty-state {
+  padding: 20px 12px;
+  color: #666;
+  text-align: center;
+}
+
 .stats {
   margin-top: 20px;
   padding-top: 20px;
   border-top: 1px solid #eee;
   color: #666;
   font-size: 14px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
