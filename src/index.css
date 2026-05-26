@@ -104,3 +104,12 @@ button:hover {
   color: #666;
   font-size: 14px;
 }
+
+.todo-input{
+  padding: 10px 20px;
+  background: #007bff;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 14px;
+}
