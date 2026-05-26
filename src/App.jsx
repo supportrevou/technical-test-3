@@ -118,7 +118,10 @@ function App() {
       
       <div className="todo-list">
         {/* Issue 13: Tidak ada handling untuk empty state */}
-        {getFilteredTodos().map((todo) => (
+        {/* {getFilteredTodos().map((todo) => ( */}
+        {getFilteredTodos().length === 0 ?
+        <p>No todos found</p> : getFilteredTodos().map((todo) => (
+          
           // Issue 14: Key menggunakan index bisa lebih baik dengan ID
           <div key={todo.id} className={`todo-item ${todo.completed ? 'completed' : ''}`}>
             <input 
