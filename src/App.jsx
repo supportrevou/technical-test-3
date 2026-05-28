@@ -1,60 +1,67 @@
-import { useState, useEffect } from 'react'
-
-// Issue 1: Inline API key (security issue)
-const API_KEY = 'sk-1234567890abcdef'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 
 function App() {
-  // Issue 2: State management bisa lebih baik
   const [todos, setTodos] = useState([])
   const [input, setInput] = useState('')
   const [filter, setFilter] = useState('all')
-  
-  // Issue 3: useEffect tanpa dependency array yang tepat
+
   useEffect(() => {
-    // Load from localStorage
-    const saved = localStorage.getItem('todos')
-    if (saved) {
-      setTodos(JSON.parse(saved))
+    try {
+      const saved = localStorage.getItem('todos')
+      if (saved) {
+        setTodos(JSON.parse(saved))
+      }
+    } catch {
+      setTodos([])
     }
   }, [])
-  
-  // Issue 4: useEffect yang terlalu sering run
+
   useEffect(() => {
     localStorage.setItem('todos', JSON.stringify(todos))
-  })
-  
-  // Issue 5: Function yang tidak di-memoize, re-create setiap render
-  const addTodo = () => {
+  }, [todos])
+
+  const addTodo = useCallback(() => {
     if (input.trim() === '') {
       alert('Please enter a todo')
       return
     }
-    
-    // Issue 6: Menggunakan Date.now() sebagai ID (bisa collision)
+
     const newTodo = {
-      id: Date.now(),
+      id: crypto.randomUUID(),
       text: input,
       completed: false,
       createdAt: new Date().toISOString()
     }
-    
-    setTodos([...todos, newTodo])
+
+    setTodos((prev) => [...prev, newTodo])
     setInput('')
-  }
-  
-  // Issue 7: Tidak ada error handling
-  const deleteTodo = (id) => {
-    setTodos(todos.filter(todo => todo.id !== id))
-  }
-  
-  const toggleTodo = (id) => {
-    setTodos(todos.map(todo => 
+  }, [input])
+
+  const deleteTodo = useCallback((id) => {
+    setTodos((prev) => prev.filter(todo => todo.id !== id))
+  }, [])
+
+  const toggleTodo = useCallback((id) => {
+    setTodos((prev) => prev.map(todo =>
       todo.id === id ? { ...todo, completed: !todo.completed } : todo
     ))
-  }
-  
-  // Issue 8: Logic filtering yang bisa dipindah ke useMemo
-  const getFilteredTodos = () => {
+  }, [])
+
+  const handleInputChange = useCallback((e) => {
+    setInput(e.target.value)
+  }, [])
+
+  const handleKeyDown = useCallback((e) => {
+    if (e.key === 'Enter') {
+      addTodo()
+    }
+  }, [addTodo])
+
+  const handleFilterClick = useCallback((e) => {
+    setFilter(e.currentTarget.dataset.filter)
+  }, [])
+
+  const filteredTodos = useMemo(() => {
     if (filter === 'active') {
       return todos.filter(todo => !todo.completed)
     }
@@ -62,87 +69,84 @@ function App() {
       return todos.filter(todo => todo.completed)
     }
     return todos
-  }
-  
-  // Issue 9: Calculation yang tidak perlu di setiap render
-  const stats = {
+  }, [todos, filter])
+
+  const stats = useMemo(() => ({
     total: todos.length,
     completed: todos.filter(t => t.completed).length,
     active: todos.filter(t => !t.completed).length
-  }
-  
-  // Issue 10: Inline event handler dengan arrow function (re-create setiap render)
+  }), [todos])
+
   return (
     <div className="app">
       <h1>My Todo List</h1>
-      
-      {/* Issue 11: Tidak ada label untuk accessibility */}
+
       <div className="input-section">
-        <input 
+        <label htmlFor="todo-input" className="visually-hidden">
+          Todo text
+        </label>
+        <input
+          id="todo-input"
           type="text"
           value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyPress={(e) => {
-            if (e.key === 'Enter') {
-              addTodo()
-            }
-          }}
+          onChange={handleInputChange}
+          onKeyDown={handleKeyDown}
           placeholder="What needs to be done?"
         />
         <button onClick={addTodo}>Add</button>
       </div>
-      
-      {/* Issue 12: Inline styles (inconsistent dengan CSS file) */}
-      <div style={{ marginBottom: '20px', display: 'flex', gap: '10px' }}>
-        <button 
-          onClick={() => setFilter('all')}
-          style={{ background: filter === 'all' ? '#28a745' : '#007bff' }}
+
+      <div className="filter-section">
+        <button
+          data-filter="all"
+          className={`filter-btn ${filter === 'all' ? 'active' : ''}`}
+          onClick={handleFilterClick}
         >
           All
         </button>
-        <button 
-          onClick={() => setFilter('active')}
-          style={{ background: filter === 'active' ? '#28a745' : '#007bff' }}
+        <button
+          data-filter="active"
+          className={`filter-btn ${filter === 'active' ? 'active' : ''}`}
+          onClick={handleFilterClick}
         >
           Active
         </button>
-        <button 
-          onClick={() => setFilter('completed')}
-          style={{ background: filter === 'completed' ? '#28a745' : '#007bff' }}
+        <button
+          data-filter="completed"
+          className={`filter-btn ${filter === 'completed' ? 'active' : ''}`}
+          onClick={handleFilterClick}
         >
           Completed
         </button>
       </div>
-      
+
       <div className="todo-list">
-        {/* Issue 13: Tidak ada handling untuk empty state */}
-        {getFilteredTodos().map((todo) => (
-          // Issue 14: Key menggunakan index bisa lebih baik dengan ID
-          <div key={todo.id} className={`todo-item ${todo.completed ? 'completed' : ''}`}>
-            <input 
-              type="checkbox"
-              checked={todo.completed}
-              onChange={() => toggleTodo(todo.id)}
-            />
-            {/* Issue 15: Potential XSS jika text dari user input */}
-            <span dangerouslySetInnerHTML={{ __html: todo.text }} />
-            <button 
-              className="delete-btn"
-              onClick={() => deleteTodo(todo.id)}
-            >
-              Delete
-            </button>
-          </div>
-        ))}
+        {filteredTodos.length === 0 ? (
+          <p className="empty-state">No todos here.</p>
+        ) : (
+          filteredTodos.map((todo) => (
+            <div key={todo.id} className={`todo-item ${todo.completed ? 'completed' : ''}`}>
+              <input
+                type="checkbox"
+                checked={todo.completed}
+                onChange={() => toggleTodo(todo.id)}
+                aria-label={todo.text}
+              />
+              <span>{todo.text}</span>
+              <button
+                className="delete-btn"
+                onClick={() => deleteTodo(todo.id)}
+              >
+                Delete
+              </button>
+            </div>
+          ))
+        )}
       </div>
-      
+
       <div className="stats">
         <p>Total: {stats.total} | Active: {stats.active} | Completed: {stats.completed}</p>
       </div>
-      
-      {/* Issue 16: Debug code yang tertinggal */}
-      {console.log('Rendering with todos:', todos)}
-      {console.log('API Key:', API_KEY)}
     </div>
   )
 }
